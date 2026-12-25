@@ -142,8 +142,6 @@
 <div id="modal">
   <div class="dlg">
     <h3>模型设置</h3>
-    <p>本页在浏览器里直接调用大模型 API。页面已内置 DeepSeek Key（写在页面源码里，公开可见），一般不用自己填；自己填的 Key 只保存在本机浏览器。<br>
-       到 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a> 生成一个 API Key 粘贴进来即可。</p>
     <label>服务商</label>
     <select id="cfgProvider">
       <option value="deepseek">DeepSeek（api.deepseek.com，deepseek-chat）</option>
@@ -151,7 +149,6 @@
     </select>
     <label>API Key</label>
     <input id="cfgKey" type="password" placeholder="sk-..." autocomplete="off">
-    <p style="margin-top:10px">Key 只存在本浏览器，换浏览器/清缓存需要重新填。</p>
     <div class="row">
       <button class="btn ghost" id="cfgCancel">取消</button>
       <button class="btn" id="cfgSave">保存</button>
