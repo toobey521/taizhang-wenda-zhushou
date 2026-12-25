@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台账问答助手 · 国耀·公园半岛（在线版）</title>
+<style>
+  :root{
+    --ink:#16233a; --sub:#6b7a90; --line:#e3e9f2; --bg:#f4f7fb; --card:#fff;
+    --brand:#1f4e79; --brand2:#2f6fb0; --soft:#eef4fb; --ok:#0f7a4a; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+  header{background:linear-gradient(100deg,var(--brand),var(--brand2));color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.5px}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px}
+  .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 12px;font-size:12px}
+  main{flex:1;display:flex;min-height:0}
+  aside{width:300px;background:var(--card);border-right:1px solid var(--line);padding:16px;overflow:auto}
+  aside h2{font-size:12px;color:var(--sub);letter-spacing:1px;margin:0 0 10px}
+  .tbl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .tbl:hover{border-color:#b9cde3;background:var(--soft)}
+  .tbl .n{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+  .tbl .n span{color:var(--sub);font-weight:400;font-size:11px;white-space:nowrap}
+  .tbl .d{font-size:11px;color:var(--sub);margin-top:4px;line-height:1.5}
+  .cols{display:none;margin-top:8px;font-size:11px;color:#3a4c63;line-height:1.7;border-top:1px dashed var(--line);padding-top:6px;word-break:break-all}
+  .tbl.open .cols{display:block}
+  .cols b{color:var(--brand);font-weight:600}
+  #tblFilter{width:100%;border:1px solid #c9d7e8;border-radius:8px;padding:6px 9px;font-size:12px;font-family:inherit;margin-bottom:10px;outline:none}
+  section{flex:1;display:flex;flex-direction:column;min-width:0}
+  #log{flex:1;overflow:auto;padding:22px 26px}
+  .msg{margin-bottom:20px;max-width:980px}
+  .q{display:inline-block;background:var(--brand);color:#fff;padding:9px 14px;border-radius:14px 14px 4px 14px;font-size:14px;line-height:1.6}
+  .qline{text-align:right}
+  .a{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;box-shadow:0 1px 3px rgba(22,35,58,.04)}
+  .a .txt{font-size:14px;line-height:1.75;white-space:pre-wrap}
+  .a .meta{font-size:11px;color:var(--sub);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .a .meta code{background:var(--soft);border-radius:4px;padding:1px 6px;color:var(--brand)}
+  details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  summary{font-size:12px;color:var(--brand2);cursor:pointer}
+  pre{margin:8px 0 0;background:#0f1b2d;color:#d7e4f5;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.6;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  .tablewrap{margin-top:10px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  table{border-collapse:collapse;font-size:12px;width:100%}
+  th,td{border-bottom:1px solid var(--line);padding:6px 9px;white-space:nowrap;text-align:right}
+  th{background:var(--soft);position:sticky;top:0;font-weight:600;color:#26405c;text-align:center;z-index:1}
+  td:first-child,th:first-child{text-align:left}
+  .num{font-variant-numeric:tabular-nums}
+  .check{margin-top:10px;border:1px solid #f0d9a8;background:#fffdf5;border-radius:8px;padding:8px 10px}
+  .check b{display:block;font-size:12px;color:#8a5a00;margin-bottom:4px}
+  .check table{font-size:12px}
+  .check td{padding:3px 8px;white-space:normal}
+  .check .k{color:#8a5a00}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{border:1px solid #c7d6e7;background:#fff;color:var(--brand);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer}
+  .chip:hover{background:var(--soft)}
+  .foot{padding:12px 16px 16px;border-top:1px solid var(--line);background:var(--card)}
+  .examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .ask{display:flex;gap:10px}
+  textarea{flex:1;resize:none;height:52px;border:1px solid #c9d7e8;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;outline:none}
+  textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(47,111,176,.12)}
+  button.send{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:0 22px;font-size:14px;cursor:pointer;font-family:inherit}
+  button.send:disabled{opacity:.55;cursor:default}
+  .hint{font-size:11px;color:var(--sub);margin-top:6px}
+  #toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:#1f4e79;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+  #toast.show{opacity:1}
+  .loading{color:var(--sub);font-size:13px;display:flex;align-items:center;gap:8px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--brand2);animation:b 1s infinite}
+  .dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,100%{opacity:.2}50%{opacity:1}}
+  .notice{background:#fffdf5;border:1px solid #f0d9a8;color:#7a5200;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+  .notice a{color:var(--brand2)}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit}
+  .btn.ghost{background:transparent;border:1px solid #c7d6e7;color:var(--brand)}
+  #modal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  #modal.show{display:flex}
+  .dlg{background:#fff;border-radius:14px;padding:20px 22px;width:min(520px,100%);box-shadow:0 12px 40px rgba(15,27,45,.25)}
+  .dlg h3{margin:0 0 8px;font-size:16px}
+  .dlg p{font-size:12px;color:var(--sub);line-height:1.7;margin:0 0 12px}
+  .dlg label{display:block;font-size:12px;color:#41556e;margin:10px 0 4px}
+  .dlg input,.dlg select{width:100%;border:1px solid #c9d7e8;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none}
+  .dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  @media(max-width:900px){aside{display:none}#log{padding:14px}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<header>
+  <div>
+    <h1>台账问答助手</h1>
+    <div class="sub">国耀·公园半岛项目 · 在线版（浏览器内查询，数据不上传服务器）</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="badge" id="dataBadge">加载中…</span>
+    <span class="badge" id="modelBadge">未设置模型</span>
+    <button class="chip" id="cfgBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff">模型设置</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h2>已接入台账（点开看字段）</h2>
+    <input id="tblFilter" placeholder="筛选表名/说明…">
+    <div id="tables"></div>
+    <h2 style="margin-top:18px">使用说明</h2>
+    <div style="font-size:12px;color:#4a5c74;line-height:1.8">
+      · 直接问中文，系统自动查表并回答<br>
+      · 每条回答下面可展开看执行的 SQL 和明细<br>
+      · 数字全部来自库内查询，可逐笔核对<br>
+      · 数据快照随仓库更新；本页只读，不会改动数据<br>
+      · API Key 只存在你自己的浏览器
+    </div>
+  </aside>
+  <section>
+    <div id="log"></div>
+    <div class="foot">
+      <div class="examples" id="examples"></div>
+      <div class="ask">
+        <textarea id="q" placeholder="例如：今年住宅签约金额多少？哪几户还有房款没收齐？11月缴了多少税？"></textarea>
+        <button class="send" id="send">发送</button>
+      </div>
+      <div class="hint">回车发送（Shift+回车换行）　·　仅查询，不会修改任何数据</div>
+    </div>
+  </section>
+</main>
+
+<div id="modal">
+  <div class="dlg">
+    <h3>模型设置</h3>
+    <p>本页在浏览器里直接调用大模型 API，Key 只保存在你本机浏览器（localStorage），不会上传到任何服务器。<br>
+       到 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a> 生成一个 API Key 粘贴进来即可。</p>
+    <label>服务商</label>
+    <select id="cfgProvider">
+      <option value="deepseek">DeepSeek（api.deepseek.com，deepseek-chat）</option>
+      <option value="agnes">Agnes（api.agnes-ai.cn，agnes-3.0-flash）</option>
+    </select>
+    <label>API Key</label>
+    <input id="cfgKey" type="password" placeholder="sk-..." autocomplete="off">
+    <p style="margin-top:10px">Key 只存在本浏览器，换浏览器/清缓存需要重新填。</p>
+    <div class="row">
+      <button class="btn ghost" id="cfgCancel">取消</button>
+      <button class="btn" id="cfgSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/sql-wasm.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const log = $('#log');
+let DB = null, SCHEMA = [], PROMPT_GEN = '', PROMPT_ANS = '';
+let busy = false, history = [];
+
+const EXAMPLES = [
+  '住宅签约总金额是多少？共多少套？',
+  '各楼栋去化率情况',
+  '2026年11月缴了哪些税，金额多少？',
+  '车位一共卖了多少个、金额多少？',
+  '合同台账里，付款最多的前 10 家单位',
+  '还有哪些客户房款没收齐？'
+];
+
+/* ---------- 模型配置（只存 localStorage） ---------- */
+const PROVIDERS = {
+  deepseek: {name:'deepseek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-chat'},
+  agnes:    {name:'agnes',    url:'https://api.agnes-ai.cn/v1/chat/completions', model:'agnes-3.0-flash'}
+};
+function getCfg(){
+  const provider = localStorage.getItem('tz_provider') || 'deepseek';
+  return {provider, key: localStorage.getItem('tz_key_' + provider) || ''};
+}
+function cfgLabel(){
+  const c = getCfg();
+  if(!c.key) return '未设置模型';
+  return '模型 ' + PROVIDERS[c.provider].model + ' · ' + SCHEMA.length + ' 张表';
+}
+function refreshModelBadge(){
+  $('#modelBadge').textContent = cfgLabel();
+  const n = $('#keyNotice');
+  if(n) n.style.display = getCfg().key ? 'none' : 'flex';
+}
+
+/* ---------- 只读 SQL 守卫（与本地版一致） ---------- */
+const BAD = /\b(insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|reindex|trigger)\b/i;
+const STR_RE = /'(?:[^']|'')*'/g;
+const DQ_RE = /"(?:[^"]|"")*"/g;
+const BQ_RE = /`[^`]*`|\[[^\]]*\]/g;
+const SQL_COMMENT_RE = /--[^\n]*|\/\*[\s\S]*?\*\//g;
+const ALLOWED_FUNCS = new Set(`count sum avg min max total group_concat row_number rank dense_rank ntile lag lead first_value last_value percent_rank cume_dist json_group_array json_group_object length lower upper substr substring trim ltrim rtrim replace instr printf format char unicode hex quote concat concat_ws left right reverse lpad rpad soundex abs round ceil ceiling floor trunc pow power sqrt mod sign log log10 exp random zeroblob date time datetime julianday strftime unixepoch timediff ifnull coalesce nullif typeof iif if glob like cast changes last_insert_rowid total_changes regexp json json_extract json_array json_object json_valid json_type json_length json_each json_tree json_set json_remove json_quote json_patch json_insert json_replace rowid true false null not and or exists in case when values select from where with recursive as over partition order by group having limit offset union all distinct join left inner cross on using asc desc is like glob between`.toLowerCase().split(/\s+/));
+
+function safe_sql(sql){
+  let s = (sql || '').trim().replace(/;\s*$/, '').trim();
+  if(!s) return [null, '空语句'];
+  if(s.includes(';')) return [null, '包含多个语句'];
+  if(!/^(select|with)\b/i.test(s)) return [null, '只允许 SELECT 查询'];
+  let core = s.replace(SQL_COMMENT_RE, ' ').replace(STR_RE, "'' ").replace(DQ_RE, '"" ').replace(BQ_RE, '``');
+  if(BAD.test(core)) return [null, '包含被禁止的关键字'];
+  let m, fnRe = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\(/g;
+  while((m = fnRe.exec(core))){
+    if(!ALLOWED_FUNCS.has(m[1].toLowerCase())) return [null, '使用了不允许的函数：' + m[1]];
+  }
+  return [s, null];
+}
+
+function normVal(v){
+  if(v instanceof Uint8Array) return '<blob ' + v.length + ' B>';
+  return v;
+}
+function run_sql(sql, maxrows){
+  maxrows = maxrows || 200;
+  const stmt = DB.prepare(sql);
+  const cols = stmt.getColumnNames();
+  const rows = []; let truncated = false;
+  while(stmt.step()){
+    if(rows.length >= maxrows){ truncated = true; break; }
+    rows.push(stmt.get().map(normVal));
+  }
+  stmt.free();
+  return {columns: cols, rows: rows, truncated: truncated};
+}
+
+const CHECK_TRIGGERS = [
+  [/住宅总套数|住宅已签约|住宅合同|contracts|kpi/i, ['住宅总套数', '住宅已签约套数', '住宅合同行数', '住宅合同全部行']],
+  [/车位|parking|v_parking/i, ['车位总数', '车位已签约', '车位合同行数', '车位全款个数', '车位未全款个数', '车位欠款']],
+  [/未收|欠款|v_house_recon|x_房款/i, ['未收房款合计', '住宅未收房款', '车位未收款项']],
+  [/v_parking_recon/i, ['车位全款个数', '车位未全款个数']]
+];
+function checkup_for(sql){
+  const s = sql || '', want = [];
+  for(const [pat, keys] of CHECK_TRIGGERS){
+    if(pat.test(s)) keys.forEach(k => { if(!want.includes(k)) want.push(k); });
+  }
+  if(!want.length) return [];
+  try{
+    const r = run_sql('SELECT "指标","数值","单位","口径" FROM v_kpi_check', 200);
+    return r.rows.filter(row => want.some(k => String(row[0]).includes(k)));
+  }catch(e){ return []; }
+}
+
+/* ---------- 模型调用 ---------- */
+async function llmCall(messages, jsonMode){
+  const cfg = getCfg();
+  if(!cfg.key) throw new Error('还没有设置 API Key，请点右上角「模型设置」填入 DeepSeek Key。');
+  const p = PROVIDERS[cfg.provider];
+  const body = {model: p.model, messages: messages, temperature: 0.1};
+  if(jsonMode !== false) body.response_format = {type: 'json_object'};
+  const res = await fetch(p.url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key},
+    body: JSON.stringify(body)
+  });
+  if(!res.ok){
+    const t = await res.text();
+    throw new Error(p.name + ' ' + res.status + '：' + t.slice(0, 300));
+  }
+  const d = await res.json();
+  if(!d.choices || !d.choices[0]) throw new Error('模型返回格式异常：' + JSON.stringify(d).slice(0, 300));
+  return {txt: d.choices[0].message.content, model: p.model};
+}
+
+function parseJson(txt){
+  txt = (txt || '').trim().replace(/^```(?:json)?/m, '').replace(/```$/m, '').trim();
+  let d;
+  try{ d = JSON.parse(txt); }
+  catch(e){
+    const m = txt.match(/\{[\s\S]*\}/);
+    if(!m) throw e;
+    d = JSON.parse(m[0]);
+  }
+  if(d && typeof d === 'object' && typeof d.answer === 'string' && d.answer.trim().startsWith('{')){
+    try{
+      const inner = JSON.parse(d.answer);
+      if(inner && typeof inner === 'object' && 'answer' in inner){
+        if((!d.followups || !d.followups.length) && inner.followups) d.followups = inner.followups;
+        d.answer = inner.answer;
+      }
+    }catch(e){}
+  }
+  return d;
+}
+
+async function ask(question){
+  const t0 = performance.now();
+  const msgs = [{role:'system', content: PROMPT_GEN}];
+  for(const h of history.slice(-3)){
+    msgs.push({role:'user', content:'上一轮问题：' + h.q});
+    if(h.sql) msgs.push({role:'assistant', content: JSON.stringify({sql: h.sql, note: h.note || ''})});
+  }
+  msgs.push({role:'user', content: question});
+  const gen = await llmCall(msgs);
+  const g = parseJson(gen.txt);
+  const sql = g.sql;
+  if(!sql){
+    return {answer: g.note || '这个问题我没法用现有台账回答。', sql:null, columns:[], rows:[], truncated:false,
+            note: g.note, model: gen.model, elapsed: ((performance.now()-t0)/1000).toFixed(1), followups:[]};
+  }
+  const [clean, err] = safe_sql(sql);
+  if(err){
+    return {answer:'生成的查询被安全规则拦截：' + err, sql:sql, columns:[], rows:[], truncated:false,
+            model: gen.model, elapsed: ((performance.now()-t0)/1000).toFixed(1), followups:[]};
+  }
+  let res = null, runErr = null;
+  try{ res = run_sql(clean); }
+  catch(e){ runErr = String(e && e.message || e); }
+  if(runErr){
+    try{
+      const msgs2 = msgs.concat([{role:'assistant', content: gen.txt},
+        {role:'user', content:'上面 SQL 执行报错：' + runErr + '。请修正后重新输出 JSON。'}]);
+      const gen2 = await llmCall(msgs2);
+      const g2 = parseJson(gen2.txt);
+      const [clean2] = safe_sql(g2.sql);
+      if(clean2){
+        res = run_sql(clean2);
+        return await answerFor(question, clean2, res, g2, gen2.model, t0);
+      }
+    }catch(e){}
+    return {answer:'查询执行失败：' + (runErr || '未知错误'), sql:clean, columns:[], rows:[], truncated:false,
+            model: gen.model, elapsed: ((performance.now()-t0)/1000).toFixed(1), followups:[]};
+  }
+  return await answerFor(question, clean, res, g, gen.model, t0);
+}
+
+async function answerFor(question, clean, res, g, model, t0){
+  const preview = res.rows.slice(0, 60);
+  const payload = JSON.stringify({问题: question, sql: clean, 列: res.columns,
+                                  '行数(显示)': res.rows.length, 是否截断: res.truncated, 数据: preview});
+  let ans;
+  try{
+    const r = await llmCall([{role:'system', content: PROMPT_ANS}, {role:'user', content: payload}]);
+    try{ ans = parseJson(r.txt); }catch(e){ ans = {answer: (r.txt || '').trim().slice(0, 1200), followups: []}; }
+  }catch(e){
+    ans = {answer: '查询已执行，但写答案时模型调用失败：' + e.message, followups: []};
+  }
+  return {answer: ans.answer || '', followups: ans.followups || [], sql: clean,
+          columns: res.columns, rows: res.rows, truncated: res.truncated, note: g.note,
+          model: model, elapsed: ((performance.now()-t0)/1000).toFixed(1), checkup: checkup_for(clean)};
+}
+
+/* ---------- 渲染 ---------- */
+function fmt(v){
+  if(v === null || v === undefined) return '';
+  if(typeof v === 'number'){
+    if(Math.abs(v) >= 1000) return v.toLocaleString('zh-CN', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+    return Number.isInteger(v) ? v : v.toFixed(2);
+  }
+  return String(v);
+}
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function renderTable(columns, rows){
+  if(!columns || !columns.length) return '';
+  let h = '<div class="tablewrap"><table><thead><tr>';
+  columns.forEach(c => h += '<th>' + esc(c) + '</th>');
+  h += '</tr></thead><tbody>';
+  rows.forEach(r => {
+    h += '<tr>';
+    r.forEach(v => h += '<td class="num">' + esc(fmt(v)) + '</td>');
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+function sqlTable(sql){
+  const m = String(sql).match(/from\s+"?([^"\s,()]+)"?/i);
+  return m ? m[1] : '—';
+}
+function renderCheckup(rows){
+  let h = '<div class="check"><b>口径自检（系统并列对照，供核对；以上方查询结果为准）</b><table><tbody>';
+  rows.forEach(r => {
+    h += '<tr><td class="k">' + esc(r[0]) + '</td><td class="num">' + esc(fmt(r[1])) + '</td><td>' + esc(r[2] || '') + '</td><td>' + esc(r[3] || '') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+function addMsg(q){
+  const w = document.createElement('div');
+  w.className = 'msg';
+  w.innerHTML = '<div class="qline"><span class="q"></span></div>';
+  w.querySelector('.q').textContent = q;
+  log.appendChild(w);
+  log.scrollTop = log.scrollHeight;
+  return w;
+}
+function addLoading(){
+  const d = document.createElement('div');
+  d.className = 'a loading';
+  d.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span><span>正在查台账…</span>';
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+function addAnswer(w, r){
+  const d = document.createElement('div');
+  d.className = 'a';
+  let html = '<div class="txt"></div>';
+  html += '<div class="meta"></div>';
+  if(r.sql){
+    html += '<details><summary>查看执行的 SQL 与依据</summary><pre></pre>';
+    if(r.note) html += '<div class="hint" style="margin-top:6px"></div>';
+    html += '</details>';
+  }
+  if(r.columns && r.columns.length) html += renderTable(r.columns, r.rows);
+  if(r.checkup && r.checkup.length) html += renderCheckup(r.checkup);
+  if(r.followups && r.followups.length) html += '<div class="chips"></div>';
+  d.innerHTML = html;
+  d.querySelector('.txt').textContent = r.answer || r.error || '没有返回结果';
+  const meta = d.querySelector('.meta');
+  if(r.sql) meta.innerHTML += '<span>表：<code>' + esc(sqlTable(r.sql)) + '</code></span>';
+  if(r.columns && r.columns.length) meta.innerHTML += '<span>返回 ' + r.rows.length + ' 行' + (r.truncated ? '（仅显示前 ' + r.rows.length + ' 行）' : '') + '</span>';
+  if(r.elapsed) meta.innerHTML += '<span>' + r.elapsed + ' 秒</span>';
+  if(r.model) meta.innerHTML += '<span>模型：' + esc(r.model) + '</span>';
+  if(r.note) meta.innerHTML += '<span>口径：' + esc(r.note) + '</span>';
+  if(r.sql) d.querySelector('pre').textContent = r.sql;
+  if(r.note && d.querySelector('details .hint')) d.querySelector('details .hint').textContent = '模型说明：' + r.note;
+  if(r.followups && r.followups.length){
+    const c = d.querySelector('.chips');
+    r.followups.slice(0, 3).forEach(f => {
+      const b = document.createElement('span');
+      b.className = 'chip'; b.textContent = f;
+      b.onclick = () => send(f);
+      c.appendChild(b);
+    });
+  }
+  w.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function send(text){
+  const q = (text !== undefined ? text : $('#q').value).trim();
+  if(!q || busy) return;
+  if(!getCfg().key){ openCfg(); return; }
+  busy = true; $('#send').disabled = true; $('#q').value = '';
+  const w = addMsg(q);
+  const loading = addLoading();
+  try{
+    const data = await ask(q);
+    loading.remove();
+    addAnswer(w, data);
+    history.push({q: q, sql: data.sql || '', note: data.note || ''});
+  }catch(e){
+    loading.remove();
+    addAnswer(w, {error: '请求失败：' + (e && e.message || e)});
+  }
+  busy = false; $('#send').disabled = false; $('#q').focus();
+}
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- 设置弹窗 ---------- */
+function openCfg(){
+  const c = getCfg();
+  $('#cfgProvider').value = c.provider;
+  $('#cfgKey').value = localStorage.getItem('tz_key_' + $('#cfgProvider').value) || '';
+  $('#modal').classList.add('show');
+}
+$('#cfgBtn').onclick = openCfg;
+$('#cfgCancel').onclick = () => $('#modal').classList.remove('show');
+$('#cfgProvider').onchange = () => { $('#cfgKey').value = localStorage.getItem('tz_key_' + $('#cfgProvider').value) || ''; };
+$('#cfgSave').onclick = () => {
+  const p = $('#cfgProvider').value, k = $('#cfgKey').value.trim();
+  localStorage.setItem('tz_provider', p);
+  localStorage.setItem('tz_key_' + p, k);
+  $('#modal').classList.remove('show');
+  refreshModelBadge();
+  toast(k ? '已保存模型设置（只存在本浏览器）' : '已清空 Key');
+};
+
+/* ---------- 初始化 ---------- */
+async function init(){
+  const ex = $('#examples');
+  EXAMPLES.forEach(e => {
+    const b = document.createElement('span');
+    b.className = 'chip'; b.textContent = e; b.onclick = () => send(e);
+    ex.appendChild(b);
+  });
+  $('#send').onclick = () => send();
+  $('#q').addEventListener('keydown', e => {
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+
+  const notice = document.createElement('div');
+  notice.className = 'notice'; notice.id = 'keyNotice';
+  notice.innerHTML = '<div>首次使用需要填一次大模型 API Key（只保存在你自己的浏览器里，不会上传）。</div><button class="btn" onclick="openCfg()">填写 Key</button>';
+  log.appendChild(notice);
+
+  try{
+    const SQL = await initSqlJs({locateFile: f => 'vendor/' + f});
+    const [dbBuf, schemaTxt, genTxt, ansTxt] = await Promise.all([
+      fetch('ledger.db').then(r => r.arrayBuffer()),
+      fetch('schema.json').then(r => r.json()),
+      fetch('prompt_gen.txt').then(r => r.text()),
+      fetch('prompt_ans.txt').then(r => r.text())
+    ]);
+    DB = new SQL.Database(new Uint8Array(dbBuf));
+    SCHEMA = schemaTxt; PROMPT_GEN = genTxt; PROMPT_ANS = ansTxt;
+
+    const box = $('#tables');
+    const renderTables = (kw) => {
+      box.innerHTML = '';
+      SCHEMA.filter(t => !kw || (t.table + ' ' + (t.desc || '')).toLowerCase().includes(kw)).forEach(t => {
+        const d = document.createElement('div');
+        d.className = 'tbl';
+        d.innerHTML = '<div class="n"><div>' + esc(t.table) + '</div><span>' + t.n + ' 行</span></div>' +
+                      '<div class="d">' + esc(t.desc || '') + '</div>' +
+                      '<div class="cols">' + (t.cols || []).map(c => '<b>' + esc(c) + '</b>').join(' · ') + '</div>';
+        d.onclick = () => d.classList.toggle('open');
+        box.appendChild(d);
+      });
+    };
+    renderTables('');
+    $('#tblFilter').addEventListener('input', e => renderTables(e.target.value.trim().toLowerCase()));
+
+    $('#dataBadge').textContent = '台账已加载 · ' + SCHEMA.length + ' 张表';
+    refreshModelBadge();
+  }catch(e){
+    $('#dataBadge').textContent = '数据加载失败';
+    addAnswer(addMsg('系统'), {error: '数据加载失败：' + (e && e.message || e)});
+  }
+}
+init();
+</script>
+</body>
+</html>
