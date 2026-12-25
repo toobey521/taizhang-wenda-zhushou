@@ -28,7 +28,7 @@ def load_env():
 
 ENV = load_env()
 LLMS = [
-    dict(name="deepseek", url="https://api.deepseek.com/chat/completions", model="deepseek-chat", key=ENV.get("DEEPSEEK_API_KEY", "")),
+    dict(name="deepseek", url="https://api.deepseek.com/chat/completions", model="deepseek-flash", key=ENV.get("DEEPSEEK_API_KEY", "")),   # 固定用 flash，勿改成 pro
     dict(name="agnes", url="https://api.agnes-ai.cn/v1/chat/completions", model="agnes-3.0-flash", key=ENV.get("AGNES_API_KEY", "")),
 ]
 

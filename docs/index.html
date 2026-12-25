@@ -144,7 +144,7 @@
     <h3>模型设置</h3>
     <label>服务商</label>
     <select id="cfgProvider">
-      <option value="deepseek">DeepSeek（api.deepseek.com，deepseek-chat）</option>
+      <option value="deepseek">DeepSeek（api.deepseek.com，deepseek-flash）</option>
       <option value="agnes">Agnes（api.agnes-ai.cn，agnes-3.0-flash）</option>
     </select>
     <label>API Key</label>
@@ -174,10 +174,10 @@ const EXAMPLES = [
 
 /* ---------- 模型配置（只存 localStorage） ---------- */
 const PROVIDERS = {
-  deepseek: {name:'deepseek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-chat'},
+  deepseek: {name:'deepseek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-flash'},
   agnes:    {name:'agnes',    url:'https://api.agnes-ai.cn/v1/chat/completions', model:'agnes-3.0-flash'}
 };
-const BUILTIN = {provider: 'deepseek', key: 'sk-77d1b2b706ca43c2a510b2344fc1af76'};   // 内置 Key（公开仓库可见，额度可在 DeepSeek 后台查看/重置）
+const BUILTIN = {provider: 'deepseek', key: 'sk-77d1b2b706ca43c2a510b2344fc1af76'};
 function getCfg(){
   const provider = localStorage.getItem('tz_provider') || BUILTIN.provider;
   const saved = localStorage.getItem('tz_key_' + provider) || '';
