@@ -31,8 +31,18 @@ def log(msg):
 
 
 def git(*args, env=None):
-    r = subprocess.run(["git"] + list(args), cwd=DIR, capture_output=True, text=True, env=env or os.environ)
-    return r.returncode, (r.stdout + r.stderr).strip()
+    """调用 git；用临时文件接输出（任务计划环境里 stdout 管道可能拿不到内容）。"""
+    import tempfile
+    e = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    if env:
+        e.update(env)
+    with tempfile.TemporaryFile() as fo, tempfile.TemporaryFile() as fe:
+        r = subprocess.run(["git"] + list(args), cwd=DIR, stdout=fo, stderr=fe,
+                           stdin=subprocess.DEVNULL, env=e)
+        fo.seek(0)
+        fe.seek(0)
+        out = fo.read().decode("utf-8", "replace") + fe.read().decode("utf-8", "replace")
+    return r.returncode, out.strip()
 
 
 def main():

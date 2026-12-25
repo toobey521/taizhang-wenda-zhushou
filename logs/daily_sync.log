@@ -1,0 +1,18 @@
+[2026-12-25 10:44:55] 数据没有变化，跳过提交（表 70 张，住宅已签约 321 套）
+[2026-12-25 10:46:49] 已推送 GitHub：每日同步台账数据 2026-12-25 10:46（70 张表，住宅已签约 321 套）（表 70 张，住宅已签约 321 套，金额 316065098.82）
+[2026-12-25 10:52:44] 数据没有变化，跳过提交（表 70 张，住宅已签约 321 套）
+[2026-12-25 10:53:53] 未捕获异常：
+Traceback (most recent call last):
+  File "C:\Users\Administrator\Desktop\台账问答助手\daily_sync.py", line 120, in <module>
+    code = main()
+           ^^^^^^
+  File "C:\Users\Administrator\Desktop\台账问答助手\daily_sync.py", line 95, in main
+    rc, out = git("commit", "-m", msg)
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\Desktop\台账问答助手\daily_sync.py", line 35, in git
+    return r.returncode, (r.stdout + r.stderr).strip()
+                          ~~~~~~~~~^~~~~~~~~~
+TypeError: unsupported operand type(s) for +: 'NoneType' and 'str'
+
+[2026-12-25 10:54:52] 已推送 GitHub：每日同步台账数据 2026-12-25 10:54（70 张表，住宅已签约 321 套）（表 70 张，住宅已签约 321 套，金额 316065098.82）
+[2026-12-25 10:56:01] 已推送 GitHub：每日同步台账数据 2026-12-25 10:55（70 张表，住宅已签约 321 套）（表 70 张，住宅已签约 321 套，金额 316065098.82）

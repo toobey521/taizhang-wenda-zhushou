@@ -182,6 +182,29 @@ NOTES_EXTRA = {
     "x_收费日报汇总": {"日期": "日期", "收款金额": "当日收款，元"},
     "x_物业收费情况": {"内容": "费用项目（物业费/装修保证金/生活垃圾处置费/装修垃圾清运费/地下车位管理费/其他）",
                   "项目累计": "该项目累计收款金额，元（项目级汇总，可用于和收费流水明细的合计互相核对）"},
+    "x_各月收款汇总": {
+        "房号": "房号（住宅行如 1-1-302）；车位行的房号存的是车位号（如 B081）",
+        "客户姓名": "客户/业主姓名；同一房号可能有多行（正常行 + 内部调整/退款行，合同总价为空、累计为负的是调整行）",
+        "合同总价": "合同总价，元（与 contracts.总合同价款一致）",
+        "累计": "该户累计已收房款，元（= 各月收款列之和）",
+        "到款率": "0-1 小数，= 累计 / 合同总价；1=全额到款",
+        "回款率": "0-1 小数，同到款率",
+        "房票": "房票抵款金额，元",
+        "亿力账面房款": "财务账面房款，元",
+        "亿力账面意向金": "财务账面意向金，元",
+        "亿力账面车位款": "财务账面的车位款（元）",
+        "账面房款合计": "财务账面房款合计，元",
+        "财务账房款内部调整": "财务内部调整金额，元（可为负）",
+        "车位情况": "该户车位情况说明", "已签车位个数": "该户已签车位数",
+        "能顶车位款": "可用于顶车位款的金额，元", "已选车位价格": "已选车位价格，元",
+        "需要补价格": "还需补的车位价格，元",
+        "销售台账中收房款": "销售台账口径已收房款，元", "销售台账中车位款": "销售台账口径车位款，元",
+    },
+}
+
+# 通用读入的表也允许覆盖表说明（desc）：需要让模型知道口径/用途时写在这里
+DESC_EXTRA = {
+    "x_各月收款汇总": "各户收款明细（财务口径，【财务销售数据分析】的「各月收款汇总」页）：一户一行，含 房号/客户姓名/合同总价/累计已收/到款率/回款率、2024-01 起每月收款列、房票、账面房款合计、车位情况等。问“某户收款情况/某户欠款/还欠多少”优先用这张表",
 }
 
 
@@ -206,6 +229,10 @@ def add_table(conn, meta, name, cols, rows, desc, notes=None, warn=None):
                 samples[c] = vals[:8]
     all_notes = dict(NOTES_EXTRA.get(name, {}))
     all_notes.update(notes or {})
+    # 形如 2024-01-01 的月份列：统一补口径说明
+    for c in cols:
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", str(c)) and c not in all_notes:
+            all_notes[c] = "该月收款金额，元（空=当月无收款）"
     meta.append(dict(table=name, sheet=desc.split(" · ")[-1] if " · " in desc else desc,
                      file=desc.split(" · ")[0] if " · " in desc else "自动读取",
                      desc=(desc + ("　⚠ " + warn if warn else "")), n=len(rows), cols=cols,
@@ -499,7 +526,7 @@ def load_sheet_generic(conn, meta, path, fn, sheet, name):
     if raw_max > 200:
         warn = "原表宽 %d 列，这里只读前 200 列" % raw_max
     add_table(conn, meta, name, cols, rows,
-              "%s · %s" % (os.path.splitext(fn)[0], sheet), warn=warn)
+              DESC_EXTRA.get(name) or ("%s · %s" % (os.path.splitext(fn)[0], sheet)), warn=warn)
 
 
 def load_cash(conn, meta, fn=None):
