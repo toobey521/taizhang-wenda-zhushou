@@ -10,16 +10,23 @@ DB = os.path.join(OUT_DIR, "data", "ledger.db")
 os.makedirs(os.path.dirname(DB), exist_ok=True)
 
 def resolve(fn):
-    """按文件关键字找实际文件（台账改名/换日期后仍能对上）；找不到返回原文件名。"""
+    """按文件关键字找实际文件（台账改名/换日期后仍能对上）；找不到返回原文件名。
+    同一关键字有多个文件（旧版本没删）时：按修改时间取最新的那个，并在日志里写出被忽略的文件。"""
     if os.path.exists(os.path.join(BASE, fn)):
         return fn
     k = fkey(fn)
+    cands = []
     for f in sorted(os.listdir(BASE)):
         if f.startswith(("~$", ".")):
             continue
         if f.lower().endswith((".xlsx", ".xls")) and fkey(f) == k:
-            return f
-    return fn
+            cands.append(f)
+    if not cands:
+        return fn
+    cands.sort(key=lambda f: os.path.getmtime(os.path.join(BASE, f)), reverse=True)
+    if len(cands) > 1:
+        print("  .. 关键字「%s」有 %d 个文件，取最新：%s（忽略：%s）" % (k, len(cands), cands[0], "、".join(cands[1:])))
+    return cands[0]
 
 
 def norm(v):

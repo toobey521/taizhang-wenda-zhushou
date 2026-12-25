@@ -575,10 +575,28 @@ def load_cash(conn, meta, fn=None):
 
 
 def load_all(conn, meta):
+    files = []
     for fn in sorted(os.listdir(BASE)):
         low = fn.lower()
         if not (low.endswith(".xlsx") or low.endswith(".xls") or low.endswith(".csv")) or fn.startswith("~$") or fn.startswith("."):
             continue
+        files.append(fn)
+    # 同一关键字有多个文件（旧版本没删）时只读最新的一份，避免重复入库
+    newest = {}
+    for fn in files:
+        k = fkey(fn)
+        prev = newest.get(k)
+        if prev is None or os.path.getmtime(os.path.join(BASE, fn)) > os.path.getmtime(os.path.join(BASE, prev)):
+            newest[k] = fn
+    for k, fn in newest.items():
+        skipped = [f for f in files if fkey(f) == k and f != fn]
+        if skipped:
+            print("  .. 关键字「%s」有多个文件，通用读入只取最新：%s（忽略：%s）" % (k, fn, "、".join(skipped)))
+
+    for fn in files:
+        if newest.get(fkey(fn)) != fn:
+            continue
+        low = fn.lower()
         if fkey(fn) == fkey(CASH_FILE):
             load_cash(conn, meta, fn)
             continue
