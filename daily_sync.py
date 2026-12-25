@@ -88,6 +88,11 @@ def main():
     open(os.path.join(docs, "prompt_ans.txt"), "w", encoding="utf-8").write(A.SYS_ANS)
     shutil.copy2(tmpsch, os.path.join(docs, "schema.json"))
     shutil.copy2(tmpdb, os.path.join(docs, "ledger.db"))
+
+    # 本机版也换成新库（app.py 读 data/ledger.db + schema.json），避免本机和线上不一致
+    os.makedirs(os.path.join(DIR, "data"), exist_ok=True)
+    shutil.copy2(tmpsch, os.path.join(DIR, "schema.json"))
+    shutil.copy2(tmpdb, os.path.join(DIR, "data", "ledger.db"))
     for p in (tmpdb, tmpsch):
         if os.path.exists(p):
             os.remove(p)

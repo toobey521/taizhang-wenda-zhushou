@@ -1,2 +1,11 @@
 __pycache__/
 *.pyc
+
+# 本地数据与运行日志（线上用的副本在 docs/ 下）
+data/
+schema*.json
+logs/qa.jsonl
+logs/rebuild.log
+logs/stdout.log
+logs/stderr.log
+__pycache__/
