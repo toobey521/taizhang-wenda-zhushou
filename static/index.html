@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台账问答助手 · 国耀·公园半岛</title>
+<style>
+  :root{
+    --ink:#16233a; --sub:#6b7a90; --line:#e3e9f2; --bg:#f4f7fb; --card:#fff;
+    --brand:#1f4e79; --brand2:#2f6fb0; --soft:#eef4fb; --ok:#0f7a4a; --warn:#b45309;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+  header{background:linear-gradient(100deg,var(--brand),var(--brand2));color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.5px}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px}
+  .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 12px;font-size:12px}
+  main{flex:1;display:flex;min-height:0}
+  aside{width:300px;background:var(--card);border-right:1px solid var(--line);padding:16px;overflow:auto}
+  aside h2{font-size:12px;color:var(--sub);letter-spacing:1px;margin:0 0 10px}
+  .tbl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .tbl:hover{border-color:#b9cde3;background:var(--soft)}
+  .tbl .n{font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+  .tbl .n span{color:var(--sub);font-weight:400;font-size:11px;white-space:nowrap}
+  .tbl .d{font-size:11px;color:var(--sub);margin-top:4px;line-height:1.5}
+  .cols{display:none;margin-top:8px;font-size:11px;color:#3a4c63;line-height:1.7;border-top:1px dashed var(--line);padding-top:6px}
+  .tbl.open .cols{display:block}
+  .cols b{color:var(--brand);font-weight:600}
+  section{flex:1;display:flex;flex-direction:column;min-width:0}
+  #log{flex:1;overflow:auto;padding:22px 26px}
+  .msg{margin-bottom:20px;max-width:980px}
+  .q{display:inline-block;background:var(--brand);color:#fff;padding:9px 14px;border-radius:14px 14px 4px 14px;font-size:14px;line-height:1.6}
+  .qline{text-align:right}
+  .a{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:10px;box-shadow:0 1px 3px rgba(22,35,58,.04)}
+  .a .txt{font-size:14px;line-height:1.75;white-space:pre-wrap}
+  .a .meta{font-size:11px;color:var(--sub);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .a .meta code{background:var(--soft);border-radius:4px;padding:1px 6px;color:var(--brand)}
+  details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  summary{font-size:12px;color:var(--brand2);cursor:pointer}
+  pre{margin:8px 0 0;background:#0f1b2d;color:#d7e4f5;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.6;overflow:auto;white-space:pre-wrap;word-break:break-all}
+  .tablewrap{margin-top:10px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  table{border-collapse:collapse;font-size:12px;width:100%}
+  th,td{border-bottom:1px solid var(--line);padding:6px 9px;white-space:nowrap;text-align:right}
+  th{background:var(--soft);position:sticky;top:0;font-weight:600;color:#26405c;text-align:center;z-index:1}
+  td:first-child,th:first-child{text-align:left}
+  .num{font-variant-numeric:tabular-nums}
+  .check{margin-top:10px;border:1px solid #f0d9a8;background:#fffdf5;border-radius:8px;padding:8px 10px}
+  .check b{display:block;font-size:12px;color:#8a5a00;margin-bottom:4px}
+  .check table{font-size:12px}
+  .check td{padding:3px 8px;white-space:normal}
+  .check .k{color:#8a5a00}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{border:1px solid #c7d6e7;background:#fff;color:var(--brand);border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer}
+  .chip:hover{background:var(--soft)}
+  .foot{padding:12px 16px 16px;border-top:1px solid var(--line);background:var(--card)}
+  .examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .ask{display:flex;gap:10px}
+  textarea{flex:1;resize:none;height:52px;border:1px solid #c9d7e8;border-radius:10px;padding:12px 14px;font-size:14px;font-family:inherit;outline:none}
+  textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(47,111,176,.12)}
+  button.send{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:0 22px;font-size:14px;cursor:pointer;font-family:inherit}
+  button.send:disabled{opacity:.55;cursor:default}
+  .hint{font-size:11px;color:var(--sub);margin-top:6px}
+  #toast{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:#1f4e79;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+  #toast.show{opacity:1}
+  .loading{color:var(--sub);font-size:13px;display:flex;align-items:center;gap:8px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--brand2);animation:b 1s infinite}
+  .dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,100%{opacity:.2}50%{opacity:1}}
+  @media(max-width:900px){aside{display:none}}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<header>
+  <div>
+    <h1>台账问答助手</h1>
+    <div class="sub">国耀·公园半岛项目 · 只读查询 · 数据不出本机数据库</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="badge" id="dataBadge">数据 —</span>
+    <span class="badge" id="modelBadge">加载中…</span>
+    <button class="chip" id="refreshBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff" title="立即重新读取台账">刷新数据</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <h2>已接入台账（点开看字段）</h2>
+    <div id="tables"></div>
+    <h2 style="margin-top:18px">使用说明</h2>
+    <div style="font-size:12px;color:#4a5c74;line-height:1.8">
+      · 直接问中文，系统会自动查表并回答<br>
+      · 每条回答下面可展开看执行的 SQL 和明细<br>
+      · 数字全部来自库内查询，可逐笔核对<br>
+      · 台账更新后自动重新入库，无需手工操作
+    </div>
+  </aside>
+  <section>
+    <div id="log"></div>
+    <div class="foot">
+      <div class="examples" id="examples"></div>
+      <div class="ask">
+        <textarea id="q" placeholder="例如：今年住宅签约金额多少？哪几户还有房款没收齐？11月缴了多少税？"></textarea>
+        <button class="send" id="send">发送</button>
+      </div>
+      <div class="hint">回车发送（Shift+回车换行）　·　仅查询，不会修改任何台账数据</div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const log = $('#log');
+let busy = false, history = [];
+
+const EXAMPLES = [
+  '住宅签约总金额是多少？共多少套？',
+  '各楼栋去化率情况',
+  '2026年11月缴了哪些税，金额多少？',
+  '车位一共卖了多少个、金额多少？',
+  '合同台账里，付款最多的前 10 家单位',
+  '还有哪些客户房款没收齐？'
+];
+
+function fmt(v){
+  if(v === null || v === undefined) return '';
+  if(typeof v === 'number'){
+    if(Math.abs(v) >= 1000) return v.toLocaleString('zh-CN', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+    return Number.isInteger(v) ? v : v.toFixed(2);
+  }
+  return String(v);
+}
+
+function renderTable(columns, rows){
+  if(!columns || !columns.length) return '';
+  let h = '<div class="tablewrap"><table><thead><tr>';
+  columns.forEach(c => h += '<th>' + c + '</th>');
+  h += '</tr></thead><tbody>';
+  rows.forEach(r => {
+    h += '<tr>';
+    r.forEach(v => h += '<td class="num">' + fmt(v) + '</td>');
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function sqlTable(sql){
+  const m = String(sql).match(/from\s+"?([^"\s,()]+)"?/i);
+  return m ? m[1] : '—';
+}
+
+function renderCheckup(rows){
+  let h = '<div class="check"><b>口径自检（系统并列对照，供核对；以上方查询结果为准）</b><table><tbody>';
+  rows.forEach(r => {
+    h += '<tr><td class="k">' + r[0] + '</td><td class="num">' + fmt(r[1]) + '</td><td>' + (r[2] || '') + '</td><td>' + (r[3] || '') + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  return h;
+}
+
+function addMsg(q){
+  const w = document.createElement('div');
+  w.className = 'msg';
+  w.innerHTML = '<div class="qline"><span class="q"></span></div>';
+  w.querySelector('.q').textContent = q;
+  log.appendChild(w);
+  log.scrollTop = log.scrollHeight;
+  return w;
+}
+
+function addLoading(){
+  const d = document.createElement('div');
+  d.className = 'a loading';
+  d.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span><span>正在查台账…</span>';
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+function addAnswer(w, r){
+  const d = document.createElement('div');
+  d.className = 'a';
+  let html = '<div class="txt"></div>';
+  const answer = r.answer || r.error || '没有返回结果';
+  html += '<div class="meta"></div>';
+  if(r.sql){
+    html += '<details><summary>查看执行的 SQL 与依据</summary><pre></pre>';
+    if(r.note) html += '<div class="hint" style="margin-top:6px"></div>';
+    html += '</details>';
+  }
+  if(r.columns && r.columns.length) html += renderTable(r.columns, r.rows);
+  if(r.checkup && r.checkup.length) html += renderCheckup(r.checkup);
+  if(r.followups && r.followups.length){
+    html += '<div class="chips"></div>';
+  }
+  d.innerHTML = html;
+  d.querySelector('.txt').textContent = answer;
+  const meta = d.querySelector('.meta');
+  if(r.sql) meta.innerHTML += '<span>表：<code>' + sqlTable(r.sql) + '</code></span>';
+  if(r.columns && r.columns.length) meta.innerHTML += '<span>返回 ' + r.rows.length + ' 行' + (r.truncated ? '（仅显示前 ' + r.rows.length + ' 行）' : '') + '</span>';
+  if(r.elapsed) meta.innerHTML += '<span>' + r.elapsed + ' 秒</span>';
+  if(r.model) meta.innerHTML += '<span>模型：' + r.model + '</span>';
+  if(r.note) meta.innerHTML += '<span>口径：' + r.note + '</span>';
+  if(r.sql){ d.querySelector('pre').textContent = r.sql; }
+  if(r.note && d.querySelector('details .hint')) d.querySelector('details .hint').textContent = '模型说明：' + r.note;
+  if(r.followups && r.followups.length){
+    const c = d.querySelector('.chips');
+    r.followups.slice(0, 3).forEach(f => {
+      const b = document.createElement('span');
+      b.className = 'chip'; b.textContent = f;
+      b.onclick = () => send(f);
+      c.appendChild(b);
+    });
+  }
+  w.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+async function send(text){
+  const q = (text !== undefined ? text : $('#q').value).trim();
+  if(!q || busy) return;
+  busy = true; $('#send').disabled = true; $('#q').value = '';
+  const w = addMsg(q);
+  const loading = addLoading();
+  try{
+    const res = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({question: q, history: history.slice(-3)})});
+    const data = await res.json();
+    loading.remove();
+    if(data.error){ addAnswer(w, {error: '出错：' + data.error}); }
+    else {
+      addAnswer(w, data);
+      history.push({q: q, sql: data.sql || ''});
+    }
+  }catch(e){
+    loading.remove();
+    addAnswer(w, {error: '请求失败：' + e});
+  }
+  busy = false; $('#send').disabled = false; $('#q').focus();
+}
+
+$('#send').onclick = () => send();
+$('#q').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+});
+
+let curVer = -1;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function fmtTime(ts){
+  const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0');
+  return d.getMonth() + 1 + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+async function pollStatus(){
+  try{
+    const s = await (await fetch('/api/status')).json();
+    if(curVer >= 0 && s.version > curVer){ toast('台账已更新，已自动重新入库（表 ' + s.tables + ' 张）'); }
+    curVer = s.version;
+    $('#dataBadge').textContent = s.building ? '正在重新入库…' : '数据更新 ' + fmtTime(s.updated);
+    if(s.last_error) $('#dataBadge').textContent += '（上次重建失败，将重试）';
+    if(s.model) $('#modelBadge').textContent = '模型 ' + s.model + ' · ' + s.tables + ' 张表';
+  }catch(e){}
+}
+$('#refreshBtn').onclick = async () => {
+  await fetch('/api/refresh', {method:'POST'});
+  toast('正在重新读取台账文件（xlsx/xls/csv）…');
+};
+
+(async function init(){
+  const ex = $('#examples');
+  EXAMPLES.forEach(e => {
+    const b = document.createElement('span');
+    b.className = 'chip'; b.textContent = e; b.onclick = () => send(e);
+    ex.appendChild(b);
+  });
+  const meta = await (await fetch('/api/meta')).json();
+  const box = $('#tables');
+  meta.tables.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'tbl';
+    d.innerHTML = '<div class="n"><div>' + t.table + '</div><span>' + t.n + ' 行</span></div>' +
+                  '<div class="d">' + (t.desc || '') + '</div>' +
+                  '<div class="cols">' + t.cols.map(c => '<b>' + c + '</b>').join(' · ') + '</div>';
+    d.onclick = () => d.classList.toggle('open');
+    box.appendChild(d);
+  });
+  $('#modelBadge').textContent = '模型 ' + meta.model + ' · ' + meta.tables.length + ' 张表';
+  curVer = meta.version;
+  $('#dataBadge').textContent = '数据更新 ' + fmtTime(meta.updated);
+  setInterval(pollStatus, 8000);
+})();
+</script>
+</body>
+</html>
