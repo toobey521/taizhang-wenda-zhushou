@@ -126,7 +126,7 @@
 <div id="modal">
   <div class="dlg">
     <h3>模型设置</h3>
-    <p>本页在浏览器里直接调用大模型 API，Key 只保存在你本机浏览器（localStorage），不会上传到任何服务器。<br>
+    <p>本页在浏览器里直接调用大模型 API。页面已内置 DeepSeek Key（写在页面源码里，公开可见），一般不用自己填；自己填的 Key 只保存在本机浏览器。<br>
        到 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a> 生成一个 API Key 粘贴进来即可。</p>
     <label>服务商</label>
     <select id="cfgProvider">
@@ -164,9 +164,12 @@ const PROVIDERS = {
   deepseek: {name:'deepseek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-chat'},
   agnes:    {name:'agnes',    url:'https://api.agnes-ai.cn/v1/chat/completions', model:'agnes-3.0-flash'}
 };
+const BUILTIN = {provider: 'deepseek', key: 'sk-77d1b2b706ca43c2a510b2344fc1af76'};   // 内置 Key（公开仓库可见，额度可在 DeepSeek 后台查看/重置）
 function getCfg(){
-  const provider = localStorage.getItem('tz_provider') || 'deepseek';
-  return {provider, key: localStorage.getItem('tz_key_' + provider) || ''};
+  const provider = localStorage.getItem('tz_provider') || BUILTIN.provider;
+  const saved = localStorage.getItem('tz_key_' + provider) || '';
+  const key = saved || (provider === BUILTIN.provider ? BUILTIN.key : '');
+  return {provider, key};
 }
 function cfgLabel(){
   const c = getCfg();
@@ -481,7 +484,7 @@ async function init(){
 
   const notice = document.createElement('div');
   notice.className = 'notice'; notice.id = 'keyNotice';
-  notice.innerHTML = '<div>首次使用需要填一次大模型 API Key（只保存在你自己的浏览器里，不会上传）。</div><button class="btn" onclick="openCfg()">填写 Key</button>';
+  notice.innerHTML = '<div>没有可用的 API Key，请点这里填一个（只保存在你自己的浏览器里）。</div><button class="btn" onclick="openCfg()">填写 Key</button>';
   log.appendChild(notice);
 
   try{
