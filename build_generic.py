@@ -3,7 +3,7 @@
 import os, re, datetime
 import openpyxl
 
-BASE = r"C:\Users\Administrator\Desktop\主要台账"
+BASE = r"C:\Users\Administrator\Desktop\【主要台账】"
 
 CURATED = {
     ("【财务销售数据分析-2026.12.21】.xlsx", "合同信息"),

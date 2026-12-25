@@ -4,7 +4,7 @@ import json, os, re, sqlite3, datetime
 import openpyxl
 from build_generic import load_all as load_all_sheets, fkey, clean_cell
 
-BASE = r"C:\Users\Administrator\Desktop\主要台账"
+BASE = r"C:\Users\Administrator\Desktop\【主要台账】"
 OUT_DIR = r"C:\Users\Administrator\Desktop\台账问答助手"
 DB = os.path.join(OUT_DIR, "data", "ledger.db")
 os.makedirs(os.path.dirname(DB), exist_ok=True)

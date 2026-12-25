@@ -9,7 +9,7 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(DIR, "data", "ledger.db")
 SCHEMA_PATH = os.path.join(DIR, "schema.json")
 SCHEMA = json.load(open(SCHEMA_PATH, encoding="utf-8"))
-SRC_DIR = r"C:\Users\Administrator\Desktop\主要台账"
+SRC_DIR = r"C:\Users\Administrator\Desktop\【主要台账】"
 LOCK = threading.RLock()          # 查库与重建互斥
 STATE = {"version": 0, "updated": time.time(), "building": False, "last_error": None, "model": ""}
 ENV_FILE = r"C:\Users\Administrator\AppData\Local\hermes\.env"
