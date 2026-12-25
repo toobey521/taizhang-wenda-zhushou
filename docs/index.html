@@ -74,6 +74,11 @@
   .btn.ghost{background:transparent;border:1px solid #c7d6e7;color:var(--brand)}
   #modal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
   #modal.show{display:flex}
+  #lock{position:fixed;inset:0;background:linear-gradient(120deg,#1f4e79,#2f6fb0);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+  #lock.hide{display:none}
+  #lock .dlg{width:min(380px,100%)}
+  #lock .dlg h3{font-size:17px}
+  #lockErr{color:#b45309;font-size:12px;height:16px;margin-top:6px}
   .dlg{background:#fff;border-radius:14px;padding:20px 22px;width:min(520px,100%);box-shadow:0 12px 40px rgba(15,27,45,.25)}
   .dlg h3{margin:0 0 8px;font-size:16px}
   .dlg p{font-size:12px;color:var(--sub);line-height:1.7;margin:0 0 12px}
@@ -122,6 +127,16 @@
     </div>
   </section>
 </main>
+
+<div id="lock">
+  <div class="dlg">
+    <h3>台账问答助手</h3>
+    <p>请输入访问密码后进入。</p>
+    <input id="lockPwd" type="password" placeholder="访问密码" autocomplete="off">
+    <div id="lockErr"></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="lockBtn" style="width:100%">进入</button></div>
+  </div>
+</div>
 
 <div id="modal">
   <div class="dlg">
@@ -521,7 +536,29 @@ async function init(){
     addAnswer(addMsg('系统'), {error: '数据加载失败：' + (e && e.message || e)});
   }
 }
-init();
+/* ---------- 访问密码 ---------- */
+const ACCESS_PWD = '156489';
+function tryUnlock(){
+  const v = ($('#lockPwd').value || '').trim();
+  if(v === ACCESS_PWD){
+    sessionStorage.setItem('tz_auth', 'ok');
+    $('#lock').classList.add('hide');
+    init();
+  }else{
+    $('#lockErr').textContent = '密码不对，请重新输入';
+    $('#lockPwd').value = '';
+    $('#lockPwd').focus();
+  }
+}
+$('#lockBtn').onclick = tryUnlock;
+$('#lockPwd').addEventListener('keydown', e => { if(e.key === 'Enter') tryUnlock(); });
+
+if(sessionStorage.getItem('tz_auth') === 'ok'){
+  $('#lock').classList.add('hide');
+  init();
+}else{
+  $('#lockPwd').focus();
+}
 </script>
 </body>
 </html>
