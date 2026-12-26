@@ -142,11 +142,6 @@
 <div id="modal">
   <div class="dlg">
     <h3>模型设置</h3>
-    <label>服务商</label>
-    <select id="cfgProvider">
-      <option value="deepseek">DeepSeek（api.deepseek.com，deepseek-flash）</option>
-      <option value="agnes">Agnes（api.agnes-ai.cn，agnes-3.0-flash）</option>
-    </select>
     <label>API Key</label>
     <input id="cfgKey" type="password" placeholder="sk-..." autocomplete="off">
     <div class="row">
@@ -174,12 +169,12 @@ const EXAMPLES = [
 
 /* ---------- 模型配置（只存 localStorage） ---------- */
 const PROVIDERS = {
-  deepseek: {name:'deepseek', url:'https://api.deepseek.com/chat/completions', model:'deepseek-flash'},
   agnes:    {name:'agnes',    url:'https://api.agnes-ai.cn/v1/chat/completions', model:'agnes-3.0-flash'}
 };
-const BUILTIN = {provider: 'deepseek', key: 'sk-77d1b2b706ca43c2a510b2344fc1af76'};
+const BUILTIN = {provider: 'agnes', key: 'sk-6VpWUsmNnv1qZowzuJ0hvVHLOM1pAG4kav4pFcmqrXhiLKrt'};
 function getCfg(){
-  const provider = localStorage.getItem('tz_provider') || BUILTIN.provider;
+  const savedProvider = localStorage.getItem('tz_provider');
+  const provider = PROVIDERS[savedProvider] ? savedProvider : BUILTIN.provider;
   const saved = localStorage.getItem('tz_key_' + provider) || '';
   const key = saved || (provider === BUILTIN.provider ? BUILTIN.key : '');
   return {provider, key};
@@ -465,16 +460,13 @@ function toast(msg){
 
 /* ---------- 设置弹窗 ---------- */
 function openCfg(){
-  const c = getCfg();
-  $('#cfgProvider').value = c.provider;
-  $('#cfgKey').value = localStorage.getItem('tz_key_' + $('#cfgProvider').value) || '';
+  $('#cfgKey').value = localStorage.getItem('tz_key_' + BUILTIN.provider) || '';
   $('#modal').classList.add('show');
 }
 $('#cfgBtn').onclick = openCfg;
 $('#cfgCancel').onclick = () => $('#modal').classList.remove('show');
-$('#cfgProvider').onchange = () => { $('#cfgKey').value = localStorage.getItem('tz_key_' + $('#cfgProvider').value) || ''; };
 $('#cfgSave').onclick = () => {
-  const p = $('#cfgProvider').value, k = $('#cfgKey').value.trim();
+  const p = BUILTIN.provider, k = $('#cfgKey').value.trim();
   localStorage.setItem('tz_provider', p);
   localStorage.setItem('tz_key_' + p, k);
   $('#modal').classList.remove('show');
