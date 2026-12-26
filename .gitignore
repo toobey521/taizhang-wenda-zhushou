@@ -9,3 +9,5 @@ logs/rebuild.log
 logs/stdout.log
 logs/stderr.log
 __pycache__/
+
+.env

@@ -17,13 +17,15 @@ PORT = 8765
 
 def load_env():
     env = {}
-    try:
-        for line in open(ENV_FILE, encoding="utf-8"):
-            if "=" in line and not line.strip().startswith("#"):
-                k, v = line.split("=", 1)
-                env[k.strip()] = v.strip().strip('"').strip("'")
-    except OSError:
-        pass
+    # 先读 Hermes 的 .env，再用项目目录的 .env 覆盖（本机版自己的 key 放这里，不动 Hermes）
+    for path in (ENV_FILE, os.path.join(DIR, ".env")):
+        try:
+            for line in open(path, encoding="utf-8"):
+                if "=" in line and not line.strip().startswith("#"):
+                    k, v = line.split("=", 1)
+                    env[k.strip()] = v.strip().strip('"').strip("'")
+        except OSError:
+            pass
     return env
 
 ENV = load_env()
