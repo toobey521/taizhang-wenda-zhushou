@@ -97,6 +97,13 @@ def main():
         if os.path.exists(p):
             os.remove(p)
 
+    # 同步源 xlsx 副本（在线版「台账下载」用）
+    try:
+        import publish_sources
+        publish_sources.main()
+    except Exception as e:
+        log("发布源 xlsx 失败（不影响数据同步）：%r" % (e,))
+
     rc, out = git("status", "--porcelain", "docs")
     if not out.strip():
         log("数据没有变化，跳过提交（表 %d 张，住宅已签约 %s 套）" % (tables, n_contract))

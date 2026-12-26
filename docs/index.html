@@ -73,8 +73,15 @@
   .notice a{color:var(--brand2)}
   .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit}
   .btn.ghost{background:transparent;border:1px solid #c7d6e7;color:var(--brand)}
-  #modal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
-  #modal.show{display:flex}
+  #modal,#filesModal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  #modal.show,#filesModal.show{display:flex}
+  #filesModal .dlg{width:min(620px,100%);max-height:82vh;overflow:auto}
+  .frow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .frow:last-child{border-bottom:0}
+  .frow .fin{flex:1;min-width:0}
+  .frow .fn{font-size:13px;color:#26405c;word-break:break-all}
+  .frow .fs{font-size:11px;color:var(--sub);margin-top:3px}
+  .frow a.btn{text-decoration:none;flex:none}
   #lock{position:fixed;inset:0;background:linear-gradient(120deg,#1f4e79,#2f6fb0);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
   #lock.hide{display:none}
   #lock .dlg{width:min(380px,100%)}
@@ -99,6 +106,7 @@
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span class="badge" id="dataBadge">加载中…</span>
     <span class="badge" id="modelBadge">未设置模型</span>
+    <button class="chip" id="filesBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff" title="下载【主要台账】源 xlsx 原件">台账下载</button>
     <button class="chip" id="refreshBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff" title="重新下载线上最新台账数据（ledger.db / schema）">刷新数据</button>
     <button class="chip" id="cfgBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff">模型设置</button>
   </div>
@@ -114,6 +122,7 @@
       · 每条回答下面可展开看执行的 SQL 和明细<br>
       · 数字全部来自库内查询，可逐笔核对<br>
       · 数据快照随仓库更新；本页只读，不会改动数据<br>
+      · 右上角「台账下载」可下载原始 xlsx 台账<br>
       · API Key 只存在你自己的浏览器
     </div>
   </aside>
@@ -148,6 +157,18 @@
     <div class="row">
       <button class="btn ghost" id="cfgCancel">取消</button>
       <button class="btn" id="cfgSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="filesModal">
+  <div class="dlg">
+    <h3>台账原表下载</h3>
+    <p>来自 桌面\【主要台账】 的源 xlsx 文件（只读副本，随数据同步更新）。点「下载」保存原件。</p>
+    <div id="filesUpdated" class="hint" style="margin-bottom:6px"></div>
+    <div id="fileList"></div>
+    <div class="row">
+      <button class="btn ghost" id="filesClose">关闭</button>
     </div>
   </div>
 </div>
@@ -542,6 +563,44 @@ async function refreshData(){
   }
 }
 
+/* ---------- 台账原表下载（docs/files/ 源 xlsx 副本） ---------- */
+async function openFiles(){
+  $('#filesModal').classList.add('show');
+  const box = $('#fileList'), up = $('#filesUpdated');
+  up.textContent = '';
+  box.innerHTML = '<div class="hint">正在读取文件清单…</div>';
+  try{
+    const r = await fetch('files/files.json?t=' + Date.now(), {cache: 'no-store'});
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const files = (d && d.files) || [];
+    if(!files.length){ box.innerHTML = '<div class="hint">暂无台账文件。</div>'; return; }
+    up.textContent = '清单更新于 ' + (d.updated || '—') + ' · 共 ' + files.length + ' 个文件';
+    box.innerHTML = '';
+    files.forEach(f => {
+      const row = document.createElement('div');
+      row.className = 'frow';
+      row.innerHTML = '<div class="fin"><div class="fn"></div><div class="fs"></div></div>';
+      row.querySelector('.fn').textContent = f.name;
+      row.querySelector('.fs').textContent = (f.desc ? f.desc + ' · ' : '') + (f.size_text || '') + ' · 更新于 ' + (f.mtime || '—');
+      const a = document.createElement('a');
+      a.className = 'btn';
+      a.textContent = '下载';
+      a.href = 'files/' + encodeURIComponent(f.name);
+      a.setAttribute('download', f.name);
+      row.appendChild(a);
+      box.appendChild(row);
+    });
+  }catch(e){
+    up.textContent = '';
+    box.innerHTML = '';
+    const d = document.createElement('div');
+    d.className = 'hint';
+    d.textContent = '读取文件清单失败：' + (e && e.message || e);
+    box.appendChild(d);
+  }
+}
+
 /* ---------- 初始化 ---------- */
 async function init(){
   const ex = $('#examples');
@@ -555,6 +614,9 @@ async function init(){
     if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
   });
   $('#refreshBtn').onclick = refreshData;
+  $('#filesBtn').onclick = openFiles;
+  $('#filesClose').onclick = () => $('#filesModal').classList.remove('show');
+  $('#filesModal').addEventListener('click', e => { if(e.target.id === 'filesModal') $('#filesModal').classList.remove('show'); });
   $('#tblFilter').addEventListener('input', e => renderTableList(e.target.value.trim().toLowerCase()));
 
   const notice = document.createElement('div');

@@ -42,3 +42,10 @@ print("  库   :", base, "->", os.path.join("docs", "ledger.db"), "(%.2f MB)" % 
 print("  结构 :", os.path.basename(sch_path), "->", os.path.join("docs", "schema.json"), "表数", len(sc))
 print("  提示词: prompt_gen.txt %d 字" % len(gen_txt))
 print("  数据时间:", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(db_path))))
+
+# 顺带把源 xlsx 副本同步到 docs/files/（在线版「台账下载」）
+try:
+    import publish_sources
+    publish_sources.main()
+except Exception as e:
+    print("  源 xlsx 发布失败（不影响数据同步）：%r" % (e,))
