@@ -99,6 +99,7 @@
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span class="badge" id="dataBadge">加载中…</span>
     <span class="badge" id="modelBadge">未设置模型</span>
+    <button class="chip" id="refreshBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff" title="重新下载线上最新台账数据（ledger.db / schema）">刷新数据</button>
     <button class="chip" id="cfgBtn" style="border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff">模型设置</button>
   </div>
 </header>
@@ -474,6 +475,73 @@ $('#cfgSave').onclick = () => {
   toast(k ? '已保存模型设置（只存在本浏览器）' : '已清空 Key');
 };
 
+/* ---------- 数据加载 / 手动刷新 ---------- */
+let SQL = null;
+const openTbls = new Set();
+
+function fmtClock(d){
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+function setDataBadge(prefix){
+  $('#dataBadge').textContent = prefix + ' · ' + SCHEMA.length + ' 张表 · 刷新于 ' + fmtClock(new Date());
+}
+
+function renderTableList(kw){
+  const box = $('#tables');
+  box.innerHTML = '';
+  SCHEMA.filter(t => !kw || (t.table + ' ' + (t.desc || '')).toLowerCase().includes(kw)).forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'tbl' + (openTbls.has(t.table) ? ' open' : '');
+    d.innerHTML = '<div class="n"><div>' + esc(t.table) + '</div><span>' + t.n + ' 行</span></div>' +
+                  '<div class="d">' + esc(t.desc || '') + '</div>' +
+                  '<div class="cols">' + (t.cols || []).map(c => '<b>' + esc(c) + '</b>').join(' · ') + '</div>';
+    d.onclick = () => {
+      d.classList.toggle('open');
+      if(d.classList.contains('open')) openTbls.add(t.table); else openTbls.delete(t.table);
+    };
+    box.appendChild(d);
+  });
+}
+
+async function loadData(){
+  const bust = '?t=' + Date.now();
+  const opt = {cache: 'no-store'};
+  const names = ['ledger.db', 'schema.json', 'prompt_gen.txt', 'prompt_ans.txt'];
+  const res = await Promise.all(names.map(n => fetch(n + bust, opt)));
+  res.forEach((r, i) => { if(!r.ok) throw new Error(names[i] + ' 下载失败（HTTP ' + r.status + '）'); });
+  const [dbBuf, schemaTxt, genTxt, ansTxt] = await Promise.all([
+    res[0].arrayBuffer(), res[1].json(), res[2].text(), res[3].text()
+  ]);
+  // 先建好新库再替换旧库，失败时保留原数据
+  const newDB = new SQL.Database(new Uint8Array(dbBuf));
+  if(DB){ try{ DB.close(); }catch(e){} }
+  DB = newDB;
+  SCHEMA = schemaTxt; PROMPT_GEN = genTxt; PROMPT_ANS = ansTxt;
+  renderTableList(($('#tblFilter').value || '').trim().toLowerCase());
+  setDataBadge('台账已加载');
+  refreshModelBadge();
+  return SCHEMA.length;
+}
+
+async function refreshData(){
+  if(busy){ toast('正在回答中，请稍后再刷新'); return; }
+  const btn = $('#refreshBtn');
+  if(btn.disabled) return;
+  const oldBadge = $('#dataBadge').textContent;
+  btn.disabled = true; btn.textContent = '刷新中…';
+  $('#dataBadge').textContent = '正在刷新数据…';
+  try{
+    const n = await loadData();
+    toast('数据已刷新（' + n + ' 张表）');
+  }catch(e){
+    $('#dataBadge').textContent = oldBadge || '数据加载失败';
+    toast('刷新失败：' + (e && e.message || e));
+  }finally{
+    btn.disabled = false; btn.textContent = '刷新数据';
+  }
+}
+
 /* ---------- 初始化 ---------- */
 async function init(){
   const ex = $('#examples');
@@ -486,6 +554,8 @@ async function init(){
   $('#q').addEventListener('keydown', e => {
     if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
   });
+  $('#refreshBtn').onclick = refreshData;
+  $('#tblFilter').addEventListener('input', e => renderTableList(e.target.value.trim().toLowerCase()));
 
   const notice = document.createElement('div');
   notice.className = 'notice'; notice.id = 'keyNotice';
@@ -493,34 +563,8 @@ async function init(){
   log.appendChild(notice);
 
   try{
-    const SQL = await initSqlJs({locateFile: f => 'vendor/' + f});
-    const [dbBuf, schemaTxt, genTxt, ansTxt] = await Promise.all([
-      fetch('ledger.db').then(r => r.arrayBuffer()),
-      fetch('schema.json').then(r => r.json()),
-      fetch('prompt_gen.txt').then(r => r.text()),
-      fetch('prompt_ans.txt').then(r => r.text())
-    ]);
-    DB = new SQL.Database(new Uint8Array(dbBuf));
-    SCHEMA = schemaTxt; PROMPT_GEN = genTxt; PROMPT_ANS = ansTxt;
-
-    const box = $('#tables');
-    const renderTables = (kw) => {
-      box.innerHTML = '';
-      SCHEMA.filter(t => !kw || (t.table + ' ' + (t.desc || '')).toLowerCase().includes(kw)).forEach(t => {
-        const d = document.createElement('div');
-        d.className = 'tbl';
-        d.innerHTML = '<div class="n"><div>' + esc(t.table) + '</div><span>' + t.n + ' 行</span></div>' +
-                      '<div class="d">' + esc(t.desc || '') + '</div>' +
-                      '<div class="cols">' + (t.cols || []).map(c => '<b>' + esc(c) + '</b>').join(' · ') + '</div>';
-        d.onclick = () => d.classList.toggle('open');
-        box.appendChild(d);
-      });
-    };
-    renderTables('');
-    $('#tblFilter').addEventListener('input', e => renderTables(e.target.value.trim().toLowerCase()));
-
-    $('#dataBadge').textContent = '台账已加载 · ' + SCHEMA.length + ' 张表';
-    refreshModelBadge();
+    SQL = await initSqlJs({locateFile: f => 'vendor/' + f});
+    await loadData();
   }catch(e){
     $('#dataBadge').textContent = '数据加载失败';
     addAnswer(addMsg('系统'), {error: '数据加载失败：' + (e && e.message || e)});
