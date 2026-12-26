@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""每日定时同步：用 桌面\【主要台账】 的最新 xlsx 重建库 → 覆盖 docs/ 在线版 → git 提交推送。
-用法：python daily_sync.py      （由 Windows 任务计划每天调用；也可手动双击 每日同步在线版.bat）
+"""定时同步（计划任务：每周四 12:00）：用 桌面\【主要台账】 的最新 xlsx 重建库 → 覆盖 docs/ 在线版 → git 提交推送。
+用法：python daily_sync.py      （由 Windows 任务计划每周四 12:00 调用；也可手动双击 每日同步在线版.bat）
 日志：logs/daily_sync.log
 失败策略：重建失败或校验不过就不推送，保留线上旧数据；第二天再试。
 """
@@ -106,7 +106,7 @@ def main():
     if rc != 0:
         log("git add 失败：%s" % out)
         return 4
-    msg = "每日同步台账数据 %s（%d 张表，住宅已签约 %s 套）" % (time.strftime("%Y-%m-%d %H:%M"), tables, n_contract)
+    msg = "同步台账数据 %s（%d 张表，住宅已签约 %s 套）" % (time.strftime("%Y-%m-%d %H:%M"), tables, n_contract)
     rc, out = git("commit", "-m", msg)
     if rc != 0:
         log("git commit 失败：%s" % out)

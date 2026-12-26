@@ -478,6 +478,7 @@ if __name__ == "__main__":
         STATE["updated"] = os.path.getmtime(DB)
     except OSError:
         pass
-    threading.Thread(target=watcher, daemon=True).start()
-    print("台账问答助手 http://127.0.0.1:%d  (Ctrl+C 停止，台账改动会自动重新入库)" % PORT)
+    # 本机版改为手动更新：不再后台自动监听重建，需要更新时点页面「刷新数据」或跑 daily_sync.py
+    # threading.Thread(target=watcher, daemon=True).start()
+    print("台账问答助手 http://127.0.0.1:%d  (Ctrl+C 停止；本机数据手动更新：页面「刷新数据」按钮 / daily_sync.py)" % PORT)
     Server(("127.0.0.1", PORT), H).serve_forever()
