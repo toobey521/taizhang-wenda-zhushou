@@ -8,6 +8,7 @@ logs/qa.jsonl
 logs/rebuild.log
 logs/stdout.log
 logs/stderr.log
+logs/auto_sync.log
 __pycache__/
 
 .env
