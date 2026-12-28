@@ -2,7 +2,7 @@
 """台账问答助手：本地网页 + 只读 SQLite + 大模型生成查询。
 只监听 127.0.0.1；只执行 SELECT；原 xlsx 不动。
 """
-import contextlib, glob, io, json, os, re, sqlite3, threading, time, urllib.request, urllib.error
+import contextlib, glob, io, json, os, re, sqlite3, subprocess, sys, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DIR = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +11,7 @@ SCHEMA_PATH = os.path.join(DIR, "schema.json")
 SCHEMA = json.load(open(SCHEMA_PATH, encoding="utf-8"))
 SRC_DIR = r"C:\Users\Administrator\Desktop\【主要台账】"
 LOCK = threading.RLock()          # 查库与重建互斥
-STATE = {"version": 0, "updated": time.time(), "building": False, "last_error": None, "model": ""}
+STATE = {"version": 0, "updated": time.time(), "building": False, "pushing": False, "last_error": None, "model": ""}
 ENV_FILE = r"C:\Users\Administrator\AppData\Local\hermes\.env"
 PORT = 8765
 
@@ -309,8 +309,56 @@ def rebuild():
                         os.remove(p)
                     except OSError:
                         pass
+        # 本机库更新后，后台把同一份快照同步到 docs/ 并推 GitHub（在线版「刷新数据」才拿得到新数据）
+        threading.Thread(target=push_online, daemon=True).start()
     finally:
         STATE["building"] = False
+
+
+def push_online():
+    """本机重建成功后，把最新库同步进 docs/ 并推到 GitHub——在线版「刷新数据」才拿得到新快照。
+    失败只写 logs/auto_sync.log，不影响本机使用；docs/ 无变化时跳过提交。"""
+    if STATE.get("pushing"):
+        return
+    STATE["pushing"] = True
+    logp = os.path.join(DIR, "logs", "auto_sync.log")
+
+    def log(msg):
+        try:
+            with open(logp, "a", encoding="utf-8") as f:
+                f.write("[%s] %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg))
+        except OSError:
+            pass
+
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    kw = dict(cwd=DIR, capture_output=True, text=True, encoding="utf-8", errors="replace",
+              stdin=subprocess.DEVNULL, env=env)
+    try:
+        r = subprocess.run([sys.executable, os.path.join(DIR, "sync_docs.py")], timeout=900, **kw)
+        log("sync_docs rc=%s %s" % (r.returncode, ((r.stdout or "") + (r.stderr or "")).strip().replace("\n", " | ")[:400]))
+        if r.returncode != 0:
+            return
+        st = subprocess.run(["git", "status", "--porcelain", "docs"], **kw)
+        if not (st.stdout or "").strip():
+            log("docs 无变化，跳过提交")
+            return
+        for args in (["git", "add", "docs"],
+                     ["git", "commit", "-m", "自动同步在线版数据 %s" % time.strftime("%Y-%m-%d %H:%M")]):
+            p = subprocess.run(args, **kw)
+            if p.returncode != 0:
+                log("%s 失败：%s" % (" ".join(args[:2]), ((p.stderr or "") + (p.stdout or ""))[:300]))
+                return
+        for i in range(3):
+            p = subprocess.run(["git", "push", "origin", "main"], **kw)
+            if p.returncode == 0:
+                log("已推送 GitHub（在线版可刷新到最新）")
+                return
+            log("push 第 %d 次失败：%s" % (i + 1, ((p.stderr or "") + (p.stdout or ""))[:200]))
+            time.sleep(15)
+    except Exception as e:
+        log("异常：%r" % (e,))
+    finally:
+        STATE["pushing"] = False
 
 
 def watcher(interval=8):

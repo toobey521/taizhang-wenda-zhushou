@@ -177,7 +177,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const log = $('#log');
-let DB = null, SCHEMA = [], PROMPT_GEN = '', PROMPT_ANS = '';
+let DB = null, SCHEMA = [], PROMPT_GEN = '', PROMPT_ANS = '', DATA_TIME = '';
 let busy = false, history = [];
 
 const EXAMPLES = [
@@ -505,7 +505,7 @@ function fmtClock(d){
   return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
 function setDataBadge(prefix){
-  $('#dataBadge').textContent = prefix + ' · ' + SCHEMA.length + ' 张表 · 刷新于 ' + fmtClock(new Date());
+  $('#dataBadge').textContent = prefix + ' · ' + SCHEMA.length + ' 张表' + (DATA_TIME ? ' · 数据 ' + DATA_TIME : '');
 }
 
 function renderTableList(kw){
@@ -534,11 +534,17 @@ async function loadData(){
   const [dbBuf, schemaTxt, genTxt, ansTxt] = await Promise.all([
     res[0].arrayBuffer(), res[1].json(), res[2].text(), res[3].text()
   ]);
+  // 数据快照时间（sync_docs.py 写入；缺失也不影响使用）
+  let dataTime = '';
+  try{
+    const tr = await fetch('data_time.txt' + bust, opt);
+    if(tr.ok) dataTime = (await tr.text()).trim();
+  }catch(e){}
   // 先建好新库再替换旧库，失败时保留原数据
   const newDB = new SQL.Database(new Uint8Array(dbBuf));
   if(DB){ try{ DB.close(); }catch(e){} }
   DB = newDB;
-  SCHEMA = schemaTxt; PROMPT_GEN = genTxt; PROMPT_ANS = ansTxt;
+  SCHEMA = schemaTxt; PROMPT_GEN = genTxt; PROMPT_ANS = ansTxt; DATA_TIME = dataTime;
   renderTableList(($('#tblFilter').value || '').trim().toLowerCase());
   setDataBadge('台账已加载');
   refreshModelBadge();
@@ -550,11 +556,13 @@ async function refreshData(){
   const btn = $('#refreshBtn');
   if(btn.disabled) return;
   const oldBadge = $('#dataBadge').textContent;
+  const prevTime = DATA_TIME;
   btn.disabled = true; btn.textContent = '刷新中…';
   $('#dataBadge').textContent = '正在刷新数据…';
   try{
-    const n = await loadData();
-    toast('数据已刷新（' + n + ' 张表）');
+    await loadData();
+    if(DATA_TIME) toast((DATA_TIME === prevTime ? '已是最新数据 · ' : '数据已更新 · ') + '数据时间 ' + DATA_TIME);
+    else toast('数据已刷新（' + SCHEMA.length + ' 张表）');
   }catch(e){
     $('#dataBadge').textContent = oldBadge || '数据加载失败';
     toast('刷新失败：' + (e && e.message || e));

@@ -36,6 +36,9 @@ open(os.path.join(docs, "prompt_gen.txt"), "w", encoding="utf-8").write(gen_txt)
 open(os.path.join(docs, "prompt_ans.txt"), "w", encoding="utf-8").write(A.SYS_ANS)
 shutil.copy2(sch_path, os.path.join(docs, "schema.json"))
 shutil.copy2(db_path, os.path.join(docs, "ledger.db"))
+# 在线版页头显示「数据时间」用：这份快照的生成时间（取库文件修改时间）
+open(os.path.join(docs, "data_time.txt"), "w", encoding="utf-8").write(
+    time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(db_path))))
 
 print("已同步：")
 print("  库   :", base, "->", os.path.join("docs", "ledger.db"), "(%.2f MB)" % (os.path.getsize(db_path) / 1048576))

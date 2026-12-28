@@ -88,6 +88,9 @@ def main():
     open(os.path.join(docs, "prompt_ans.txt"), "w", encoding="utf-8").write(A.SYS_ANS)
     shutil.copy2(tmpsch, os.path.join(docs, "schema.json"))
     shutil.copy2(tmpdb, os.path.join(docs, "ledger.db"))
+    # 在线版页头显示「数据时间」用：这份快照的生成时间（取库文件修改时间）
+    open(os.path.join(docs, "data_time.txt"), "w", encoding="utf-8").write(
+        time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(tmpdb))))
 
     # 本机版也换成新库（app.py 读 data/ledger.db + schema.json），避免本机和线上不一致
     os.makedirs(os.path.join(DIR, "data"), exist_ok=True)
